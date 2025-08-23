@@ -1,4 +1,4 @@
-# Sangchel Odyssey Wiki입니다
+# Sangcheol Odyssey Wiki입니다
 
 ## 위키 작성법
 1. 새로 작성하려는 내용이 기존의 문서에 추가될수 있는지 확인
