@@ -15,5 +15,5 @@
 - [API Error Codes](API-Error-Codes)
 
 
-## 🔗 References
+## References
 - [GitHub Flow](https://docs.github.com/en/get-started/using-github/github-flow)
