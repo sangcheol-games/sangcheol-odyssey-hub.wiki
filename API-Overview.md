@@ -1,9 +1,13 @@
 # Sangcheol Odyssey API Overview
+
 ---
-- [Unity 클라이언트 연동 가이드](./API-Unity-Guide)
-- [샘플 cURL](./API-Sample-cURL)
-- [에러 코드](./API-Error-Codes)
+
+* [[Unity 클라이언트 연동 가이드](https://chatgpt.com/g/g-p-68aa104bed7c8191b5ba08bff491f439-sangceoliyimoheom-api/c/API-Unity-Guide)](./API-Unity-Guide)
+* [[샘플 cURL](https://chatgpt.com/g/g-p-68aa104bed7c8191b5ba08bff491f439-sangceoliyimoheom-api/c/API-Sample-cURL)](./API-Sample-cURL)
+* [[에러 코드](https://chatgpt.com/g/g-p-68aa104bed7c8191b5ba08bff491f439-sangceoliyimoheom-api/c/API-Error-Codes)](./API-Error-Codes)
+
 ---
+
 ## 공통 스펙
 
 ### 헤더
@@ -46,11 +50,37 @@
 { "sub": "<user_id>", "typ": "access", "iat": 1710000000, "exp": 1710003600 }
 ```
 
-### Google 로그인 플로우
+### Google 로그인 플로우 (PKCE)
 
-1. 클라이언트에서 Google Sign-In → **ID Token** 획득
-2. 서버 `/v1/auth/google/verify-id-token` 요청
-3. 서버 → `access_token` 발급
+```mermaid
+graph TD
+    classDef person fill:#08427B,stroke:#073B6F,color:#fff
+    classDef system fill:#1168BD,stroke:#0B4884,color:#fff
+    classDef external fill:#666,stroke:#0B4884,color:#fff
+    classDef boundary fill:none,stroke:#666,stroke-dasharray: 5 5
+
+    client["게임 클라이언트 (데스크톱/앱)"]
+    google["Google OAuth"]
+    subgraph core[Core Server]
+        auth[인증 서비스]
+        usermgmt[유저 관리 서비스]
+    end
+    db[(유저 정보 DB)]
+
+    client -- "[1] Google OAuth 페이지 접근 (PKCE: code_challenge)" --> google
+    google -- "[2] Authorization Code 리다이렉트 (Custom Redirect URI)" --> client
+    client -- "[3] Authorization Code + code_verifier 전달" --> auth
+    auth -- "[4] Code + code_verifier 교환 (client_secret 없이)" --> google
+    auth -- "[5] 유저 정보(ID Token) 검증" --> google
+    auth -- "[6] DB 저장 및 조회" --> usermgmt
+    usermgmt -- "[7] DB 처리" --> db
+    auth -- "[8] JWT 발급" --> client
+
+    class client person
+    class auth,usermgmt system
+    class google,db external
+    class core boundary
+```
 
 ### 엔드포인트
 
@@ -93,6 +123,3 @@
 
 * PROVIDER\_ALREADY\_LINKED
 * IDENTITY\_CONFLICT
-
-
-
