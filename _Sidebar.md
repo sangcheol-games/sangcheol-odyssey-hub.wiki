@@ -4,6 +4,7 @@
 
 ## Architecture
 - [Architecture](Architecture) – 시스템 구조
+  - [Auth Flow](Auth-Flow) - 회원가입 및 로그인 Flow
 - [CI/CD](CI-CD) – 배포 및 파이프라인
 - [Conventions](Conventions) – 브랜치/PR 규칙
 - [Development Workflow](Development-Workflow) – 개발 프로세스
