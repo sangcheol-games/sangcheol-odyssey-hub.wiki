@@ -1,110 +1,208 @@
-# Sangcheol Odyssey API Overview
+# Sangcheol Odyssey API
+
+> Base path: **`/v1`**
 
 ---
 
-* [[Unity 클라이언트 연동 가이드](https://chatgpt.com/g/g-p-68aa104bed7c8191b5ba08bff491f439-sangceoliyimoheom-api/c/API-Unity-Guide)](./API-Unity-Guide)
-* [[샘플 cURL](https://chatgpt.com/g/g-p-68aa104bed7c8191b5ba08bff491f439-sangceoliyimoheom-api/c/API-Sample-cURL)](./API-Sample-cURL)
-* [[에러 코드](https://chatgpt.com/g/g-p-68aa104bed7c8191b5ba08bff491f439-sangceoliyimoheom-api/c/API-Error-Codes)](./API-Error-Codes)
+## 빠른 인덱스 (클라이언트가 직접 호출)
+
+| 영역            | 메서드    | 경로                                        |
+| ------------- | ------ | ----------------------------------------- |
+| Health        | GET    | `/v1/ping/`                               |
+| Auth(Session) | POST   | `/v1/auth/session/init`                   |
+| Auth(Session) | GET    | `/v1/auth/session/poll?sid=...`           |
+| Tokens        | POST   | `/v1/auth/refresh`                        |
+| Tokens        | POST   | `/v1/auth/logout` *(Bearer)*              |
+| Users         | GET    | `/v1/users/me` *(Bearer)*                 |
+| Users         | PATCH  | `/v1/users/me/nickname` *(Bearer, 최초 1회)* |
+| Identities    | POST   | `/v1/identities/{provider}` *(Bearer)*    |
+| Identities    | DELETE | `/v1/identities/{provider}` *(Bearer)*    |
+
+> 참고(미사용): 아래 두 엔드포인트는 구현되어 있으나 **현재 플로우에서 사용하지 않습니다.**
+>
+> * `POST /v1/auth/google/verify-id-token`
+> * `POST /v1/auth/google/exchange`
 
 ---
 
-## 공통 스펙
+## 공통 사양
 
-* Base path: `/v1`
-* 헤더: `Content-Type: application/json`, `Authorization: Bearer <access_token>`(필요 시)
-* 핑: `GET /v1/ping/` → `{ "message": "pong" }`
+* **Headers**
 
----
+  * `Content-Type: application/json`
+  * `Authorization: Bearer <access_token>` (보호 엔드포인트)
+* **에러 포맷**
 
-## 인증 & 보안
-
-### JWT
-
-* 알고리즘: HS256, 만료: `JWT_EXPIRES_SEC` (기본 3600초)
-* 발급 로직: `issue_access_token(sub)` 사용, `typ=access`, `iat/exp/iss` 포함
-
-### 엔드포인트
-
-#### 1) Google – ID 토큰 검증 (백엔드 직접 검증)
-
-* `POST /v1/auth/google/verify-id-token`
-* Body: `{ "id_token": "..." }` (Schema: `VerifyIdTokenRequest`)
-* 동작: ID Token의 iss/aud/exp/iat 검증 후 신규/기존 유저 처리 + 토큰 발급 (`TokenResponse`)
-
-#### 2) Google – Authorization Code 교환 (PKCE 지원)
-
-* `POST /v1/auth/google/exchange`
-* Body: `{ "code": "...", "code_verifier": "..." }` (Schema: `ExchangeRequest`)
-* 서버는 환경설정의 `GOOGLE_CLIENT_ID_WEB`, `GOOGLE_REDIRECT_URI`, (필요시) `GOOGLE_CLIENT_SECRET`로 토큰 교환 후 ID 토큰 검증 및 발급 수행
-
-#### 3) 토큰 리프레시 & 로그아웃
-
-* `POST /v1/auth/refresh` — Body: `{ "refresh_token": "..." }` → 새 Access + 새 Refresh 발급(회전)
-* `POST /v1/auth/logout` — 현재 유저의 모든 Refresh 토큰 무효화(REDIS 세트 삭제)
-
-#### 응답 공통 스키마
-
-* `TokenResponse`: `{ access_token, token_type: "bearer", refresh_token, expires_in, is_new_user }`
-
----
-
-## Users
-
-### 내 정보 조회
-
-* `GET /v1/users/me` → `UserOut` 반환 (id, uid, nickname, created\_at/updated\_at/last\_login\_at)
-
-### 닉네임 최초 1회 설정
-
-* `PATCH /v1/users/me/nickname` — Body: `{ "nickname": "..." }` → `UserOut` 반환
-  중복/형식 검증은 서비스 레이어에서 수행
-
----
-
-## Identities
-
-### 연동 추가
-
-* `POST /v1/identities/{provider}` — Body: `{ "provider_sub": "...", "claims": { ... } }`
-  현재 Provider enum: `"google" | "steam"` (서버 모델 기준)
-
-### 연동 삭제
-
-* `DELETE /v1/identities/{provider}` — 응답: `{ deleted, provider, provider_sub, message }`
-  내부적으로 `RETURNING`으로 삭제된 항목의 `provider_sub` 반환
-
----
-
-## 기타
-
-### 에러 형식
-
-* 도메인 에러는 `detail/code/error_details` 포맷으로 매핑되어 반환됨 (예: 닉네임 중복/형식 오류, 아이덴티티 충돌 등)
-
-### 설정(일부)
-
-* Google 검증에 허용되는 `aud` 목록: `GOOGLE_CLIENT_IDS` 콤마 분리로 로드
-* Redis/Refresh 토큰 키 컨벤션 및 회전 로직: `REFRESH_*` 설정 기반, 해시 저장 + 사용자별 세트 관리
-
----
-
-### 간단 사용 예시
-
-#### Google 코드 교환
-
-```
-POST /v1/auth/google/exchange
-{ "code": "<auth_code>", "code_verifier": "<pkce_verifier>" }
+```json
+{ "detail": "에러 설명", "code": "DOMAIN_ERROR_CODE", "error_details": {"...":"..."} }
 ```
 
-→ `TokenResponse` 수신
+---
 
-#### ID 토큰 직접 검증
+## 0) Health
 
+* **GET** `/v1/ping/`
+* **200** `{ "message": "pong" }`
+
+---
+
+## 1) 세션 기반 OAuth (서버 콜백 + Polling) — 사용 중
+
+> Unity는 로컬 리스너 없이 브라우저만 열고, 콜백은 **서버**가 받습니다.
+
+### 1-1. Init Session
+
+* **POST** `/v1/auth/session/init`
+* **Req – InitSessionRequest**
+
+```json
+{ "code_verifier": "string" }
 ```
-POST /v1/auth/google/verify-id-token
-{ "id_token": "<id_token>" }
+
+* **Res – AuthUrlResponse**
+
+```json
+{ "auth_url": "https://accounts.google.com/o/oauth2/v2/auth?...", "session_id": "string" }
 ```
 
-→ `TokenResponse` 수신
+### 1-2. Poll Session
 
+* **GET** `/v1/auth/session/poll?sid=<session_id>`
+* **200** – `TokenResponse`
+* **202** – `{ "message": "pending" }`
+* **400** – `{ "detail": "google_error:..." }`
+* **404** – `{ "detail": "session not found" }`
+
+> 서버 콜백 엔드포인트: **GET** `/v1/auth/google/callback?state=<sid>&code=<auth_code>` (클라이언트 직접 호출 **아님**)
+
+---
+
+## 2) 토큰
+
+### 2-1. 리프레시 (회전)
+
+* **POST** `/v1/auth/refresh`
+* **Req – RefreshRequest**
+
+```json
+{ "refresh_token": "string" }
+```
+
+* **Res – TokenResponse** *(회전된 새 refresh 포함)*
+* **설명**: 기존 refresh를 무효화하고 **새 access + 새 refresh** 발급.
+
+### 2-2. 로그아웃 (모든 refresh 무효화)
+
+* **POST** `/v1/auth/logout` *(Bearer 필요)*
+* **200** `{ "message": "ok" }` *(또는 동등한 성공 응답)*
+* **설명**: 현재 사용자에 대해 Redis에 보관된 모든 refresh 토큰 무효화.
+
+---
+
+## 3) 사용자(Users)
+
+### 3-1. 내 정보 조회
+
+* **GET** `/v1/users/me` *(Bearer 필요)*
+* **Res – UserOut**
+
+```json
+{
+  "id": "uuid",
+  "uid": "string|null",
+  "nickname": "string|null",
+  "created_at": "string (ISO8601)",
+  "updated_at": "string (ISO8601)|null",
+  "last_login_at": "string (ISO8601)|null"
+}
+```
+
+### 3-2. 닉네임 최초 1회 설정
+
+* **PATCH** `/v1/users/me/nickname` *(Bearer 필요)*
+* **Req – SetNicknameRequest**
+
+```json
+{ "nickname": "string" }
+```
+
+* **Res – UserOut** *(위와 동일)*
+* **Validation**
+
+  * 길이: **2\~16자**
+  * 허용 문자: **한글/영문/숫자/CJK + `_ . -`** (공백 및 그 외 특수문자 불가)
+  * **중복 불가**, **1회만 설정 가능**
+
+> **닉네임 변경 API**: 서버 서비스 계층에 `change_nickname` 메서드는 존재하지만, **공개 엔드포인트로 노출되어 있지 않습니다.** (즉, 클라이언트에서 호출 가능한 "갱신 API"는 현재 없음)
+
+---
+
+## 4) 아이덴티티(Identities)
+
+> 사용자 계정에 외부 Provider 계정을 연동/해제합니다.
+
+### 4-1. 연동 추가 (Link)
+
+* **POST** `/v1/identities/{provider}` *(Bearer 필요)*
+
+  * `provider`: `google` | `steam`
+* **Req – LinkIdentityRequest**
+
+```json
+{ "provider_sub": "string", "claims": { "...": "..." } }
+```
+
+* **Res – IdentityOut**
+
+```json
+{ "id": "uuid", "provider": "google", "provider_sub": "string" }
+```
+
+### 4-2. 연동 삭제 (Unlink)
+
+* **DELETE** `/v1/identities/{provider}` *(Bearer 필요)*
+* **Res – UnlinkIdentityResponse**
+
+```json
+{ "deleted": true, "provider": "google", "provider_sub": "string", "message": "deleted" }
+```
+
+---
+
+## (참고) Auth – 구현되어 있으나 현재 미사용
+
+### A-1. Google – ID 토큰 직접 검증
+
+* **POST** `/v1/auth/google/verify-id-token`
+* **Req** `{ "id_token": "string" }`
+* **Res** `TokenResponse`
+
+### A-2. Google – Authorization Code 교환 (PKCE)
+
+* **POST** `/v1/auth/google/exchange`
+* **Req** `{ "code": "string", "code_verifier": "string" }`
+* **Res** `TokenResponse`
+
+> 위 두 API는 테스트/웹 시나리오에서만 사용 가능하며, **현재 클라이언트 정식 플로우에서는 사용하지 않습니다.**
+
+---
+
+## 공통 DTO
+
+### TokenResponse
+
+```json
+{
+  "access_token": "string",
+  "token_type": "bearer",
+  "refresh_token": "string|null",
+  "expires_in": 3600,
+  "is_new_user": false
+}
+```
+
+### 에러 예시
+
+```json
+{ "detail": "NICKNAME_ALREADY_SET", "code": "NICKNAME_ALREADY_SET", "error_details": {} }
+```
