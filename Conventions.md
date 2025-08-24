@@ -11,7 +11,7 @@
 1. **소문자만 사용**
 2. **단어는 하이픈(-)으로 구분**
 3. **prefix/** 필수
-4. **뒤에는 issue번호-간단설명**
+4. **뒤에는 간단설명**
 
 ### Prefix 종류
 | Prefix     | 설명 |
@@ -25,9 +25,9 @@
 | `docs/`    | 문서화 관련 |
 
 ### 예시
-- `feature/120-user-authentication`
-- `fix/88-login-timeout`
-- `docs/200-update-readme`
+- `feature/user-authentication`
+- `fix/login-timeout`
+- `docs/update-readme`
 
 ---
 
