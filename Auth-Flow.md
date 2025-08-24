@@ -1,8 +1,3 @@
-좋아, GitHub Wiki용 문서 스타일에 맞게 다시 정리해줄게.
-(`api` 구현을 보면 실제로 서버 콜백 시 `client_secret`을 사용하도록 되어 있음)
-
----
-
 # 인증 플로우
 
 ## Google (데스크톱/앱, PKCE + 세션 폴링 + 서버 콜백)
@@ -41,6 +36,12 @@ graph TD
   class auth,usermgmt,session system
   class google,db external
   class core boundary
+
+  %% === 라벨 위치 조정 ===
+  linkStyle 4 labelPosition:start
+  linkStyle 5 labelPosition:end
+  linkStyle 6 labelPosition:start
+  linkStyle 9 labelPosition:end
 ```
 
 ---
@@ -103,13 +104,3 @@ graph TD
 * 신규/기존 유저 처리 후 JWT(Access + Refresh) 발급
 * Refresh 토큰은 Redis 기반 회전 관리
 
----
-
-👉 요약:
-
-* **Google 서버 콜백 플로우** = PKCE + client\_secret + 세션 폴링 구조
-* **Steam OpenID** = 폴링 불필요, 즉시 JWT 발급
-
----
-
-원하면 내가 이걸 바로 **wiki 페이지용 md** 포맷(헤더, 목차, 링크 포함)으로 변환해줄까?
