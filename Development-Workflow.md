@@ -10,5 +10,3 @@
 5) 코드리뷰
 6) 상태 체크 통과 → Merge
 7) **main 직접 push/merge 금지** (Branch Protection Rule로 강제)
-
-[Development-Workflow](Development-Workflow)
