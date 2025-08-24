@@ -48,7 +48,7 @@
 
 ### Google 로그인 플로우
 
-1. Unity/모바일에서 Google Sign-In → **ID Token** 획득
+1. 클라이언트에서 Google Sign-In → **ID Token** 획득
 2. 서버 `/v1/auth/google/verify-id-token` 요청
 3. 서버 → `access_token` 발급
 
