@@ -36,15 +36,22 @@ graph TD
   class auth,usermgmt,session system
   class google,db external
   class core boundary
-
-  %% === 라벨 위치 조정 ===
-  linkStyle 4 labelPosition:start
-  linkStyle 5 labelPosition:end
-  linkStyle 6 labelPosition:start
-  linkStyle 9 labelPosition:end
 ```
+| 단계 | From → To             | 설명                                                             |
+| -- | --------------------- | -------------------------------------------------------------- |
+| 1  | 클라이언트 → 인증 서비스        | **세션 생성 요청** (`code_verifier`)                                 |
+| 2  | 인증 서비스 → Redis 세션 스토어 | 인증 서비스가 **Auth URL 생성 + session\_id 저장**                       |
+| 3  | 인증 서비스 → 클라이언트        | 생성된 **`auth_url, session_id` 반환**                              |
+| 4  | 클라이언트 → Google OAuth  | 클라이언트가 브라우저로 **Google OAuth 페이지 열기**                           |
+| 5  | Google OAuth → 인증 서비스 | Google이 **Authorization Code 리다이렉트 (redirect\_uri=서버)**        |
+| 6  | 인증 서비스 → Google OAuth | 인증 서비스가 **Code + code\_verifier + client\_secret 으로 토큰 교환 요청** |
+| 7  | Google OAuth → 인증 서비스 | Google이 **ID Token 발급**                                        |
+| 8  | 인증 서비스 → 유저 관리 서비스    | 인증 서비스가 **ID Token 검증 및 유저 처리**                                |
+| 9  | 유저 관리 서비스 → DB        | 유저 관리 서비스가 **DB 저장/조회**                                        |
+| 10 | 인증 서비스 → Redis 세션 스토어 | 인증 서비스가 **Access/Refresh 토큰 발급 후 세션에 기록**                      |
+| 11 | 클라이언트 → 인증 서비스        | 클라이언트가 **`/auth/session/poll (session_id)` 요청**                |
+| 12 | 인증 서비스 → 클라이언트        | 인증 서비스가 **완료된 토큰 반환**                                          |
 
----
 
 ## Steam (OpenID)
 
