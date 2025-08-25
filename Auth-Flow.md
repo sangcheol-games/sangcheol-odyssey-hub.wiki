@@ -28,7 +28,7 @@ graph TD
   google -- "[7] ID Token 발급" --> auth
   auth -- "[8] ID Token 검증 및 유저 처리" --> usermgmt
   usermgmt -- "[9] DB 저장/조회" --> db
-  auth -- "[10] Access/Refresh 발급 → 세션에 기록" --> session
+  auth -- "[10] Access/Refresh 발급 → Redis에 기록" --> session
   client -- "[11] /auth/session/poll (session_id)" --> auth
   auth -- "[12] 완료된 토큰 반환" --> client
 
@@ -40,7 +40,7 @@ graph TD
 | 단계 | From → To             | 설명                                                             |
 | -- | --------------------- | -------------------------------------------------------------- |
 | 1  | 클라이언트 → 인증 서비스        | **세션 생성 요청** (`code_verifier`)                                 |
-| 2  | 인증 서비스 → Redis 세션 스토어 | 인증 서비스가 **Auth URL 생성 + session\_id 저장**                       |
+| 2  | 인증 서비스 → Redis | 인증 서비스가 **Auth URL 생성 + session\_id 저장**                       |
 | 3  | 인증 서비스 → 클라이언트        | 생성된 **`auth_url, session_id` 반환**                              |
 | 4  | 클라이언트 → Google OAuth  | 클라이언트가 브라우저로 **Google OAuth 페이지 열기**                           |
 | 5  | Google OAuth → 인증 서비스 | Google이 **Authorization Code 리다이렉트 (redirect\_uri=서버)**        |
@@ -48,7 +48,7 @@ graph TD
 | 7  | Google OAuth → 인증 서비스 | Google이 **ID Token 발급**                                        |
 | 8  | 인증 서비스 → 유저 관리 서비스    | 인증 서비스가 **ID Token 검증 및 유저 처리**                                |
 | 9  | 유저 관리 서비스 → DB        | 유저 관리 서비스가 **DB 저장/조회**                                        |
-| 10 | 인증 서비스 → Redis 세션 스토어 | 인증 서비스가 **Access/Refresh 토큰 발급 후 세션에 기록**                      |
+| 10 | 인증 서비스 → Redis | 인증 서비스가 **Access/Refresh 토큰 발급 후 Redis에 기록**                      |
 | 11 | 클라이언트 → 인증 서비스        | 클라이언트가 **`/auth/session/poll (session_id)` 요청**                |
 | 12 | 인증 서비스 → 클라이언트        | 인증 서비스가 **완료된 토큰 반환**                                          |
 
